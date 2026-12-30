@@ -31,6 +31,8 @@ swift run Muda
 swift test --disable-xctest
 ```
 
+La versión web estática vive en `web/`. Se instala, prueba y construye con `npm ci`, `npm test` y `npm run build` dentro de esa carpeta. El artefacto resultante se sirve en `/muda-converter/`.
+
 - `Sources/App`: target `MudaApp`, producto ejecutable `Muda`.
 - `Sources/Core`: biblioteca `MudaCore`; ImageIO y Core Graphics para imágenes y PDF, AppKit y Core Text para documentos, y el lector nativo de XML/HTML más `/usr/bin/unzip` para el contenido DOCX.
 - `Tests/CoreTests`: target `MudaCoreTests`, con Swift Testing y fixtures sintéticas. La prueba de HTML usa un receptor de loopback para detectar solicitudes: no accede a internet.

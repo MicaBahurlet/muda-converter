@@ -1,0 +1,80 @@
+:root {
+  color-scheme: light dark;
+  --tint: #4a3fb3;
+  --bg: #f6f4fb;
+  --fg: #171622;
+  --muted: #5d5a6d;
+  --card: rgba(74, 63, 179, 0.08);
+  --solid-bg: #171622;
+  --solid-fg: #fff;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tint: #b8b3ff;
+    --bg: #12121a;
+    --fg: #f4f2ff;
+    --muted: #b7b3c7;
+    --card: rgba(184, 179, 255, 0.1);
+    --solid-bg: #fff;
+    --solid-fg: #111;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg); }
+body {
+  background:
+    radial-gradient(circle at top, color-mix(in srgb, var(--tint) 16%, transparent), transparent 28rem),
+    var(--bg);
+}
+
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+.top, footer, main { width: min(720px, 100%); margin: 0 auto; padding: 1rem 1.25rem; }
+.top, footer { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+.brand { letter-spacing: 0.28em; font: 600 0.8rem/1 ui-monospace, monospace; color: var(--tint); margin: 0; }
+.top-actions, .footer-actions { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.badge { margin: 0; padding: 0.35rem 0.7rem; border-radius: 999px; background: var(--card); color: var(--tint); font: 500 0.72rem/1 ui-monospace, monospace; }
+main { flex: 1; }
+.hero, .panel { text-align: center; }
+.hero h1 { font-size: clamp(1.7rem, 4vw, 2.15rem); margin: 0.4rem 0; }
+.hero p, .muted, .caption, footer p { color: var(--muted); }
+.formats { font: 500 0.72rem/1.4 ui-monospace, monospace; }
+.drop { margin: 1rem 0; padding: 1rem; border: 1.5px dashed color-mix(in srgb, var(--tint) 45%, transparent); border-radius: 1rem; }
+.drop.hover { outline: 2px dashed var(--tint); }
+#picker { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.solid, .ghost, .chip { border: 0; cursor: pointer; font: inherit; }
+.solid { background: var(--solid-bg); color: var(--solid-fg); border-radius: 999px; padding: 0.7rem 1.1rem; font-weight: 650; }
+.ghost { background: transparent; color: var(--tint); padding: 0.4rem 0.55rem; }
+.solid:disabled, .ghost:disabled, .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.panel { background: var(--card); border-radius: 1rem; padding: 1rem; margin: 1rem 0; text-align: left; }
+.selection-head, .results-head { display: flex; justify-content: space-between; gap: 0.8rem; align-items: start; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.45rem; justify-content: center; }
+.chip { background: color-mix(in srgb, var(--tint) 10%, transparent); color: var(--fg); border-radius: 999px; padding: 0.4rem 0.75rem; font: 650 0.75rem/1 ui-monospace, monospace; }
+.chip[aria-pressed="true"] { background: color-mix(in srgb, var(--tint) 24%, transparent); outline: 1px solid var(--tint); }
+.combine { display: flex; gap: 0.5rem; justify-content: center; margin: 0.8rem 0; }
+.notice { color: var(--tint); text-align: center; }
+.results ul { padding-left: 1.1rem; }
+.art { position: relative; height: 180px; margin: 0 auto 0.6rem; width: min(310px, 100%); }
+.sheet { position: absolute; width: 77px; height: 99px; border-radius: 12px; top: 36px; box-shadow: 0 10px 24px rgba(40, 30, 90, 0.25); }
+.sheet-a { left: 58px; background: linear-gradient(160deg, #3f78f5, #2e4ac4); transform: rotate(-18deg); }
+.sheet-b { right: 58px; background: linear-gradient(160deg, #8f59eb, #5e30bf); transform: rotate(15deg); }
+.arrow { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); width: 42px; height: 42px; border-radius: 50%; background: #fff; color: #4a3fb3; display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0,0,0,.16); }
+progress { width: 100%; }
+dialog { border: 0; border-radius: 1rem; padding: 1.2rem; width: min(34rem, calc(100% - 2rem)); background: var(--bg); color: var(--fg); }
+dialog::backdrop { background: rgba(10, 10, 20, 0.45); }
+a { color: var(--tint); }
+:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .top, footer { flex-direction: column; align-items: stretch; }
+  .top-actions, .footer-actions { justify-content: space-between; }
+  .art { height: 150px; }
+  .sheet-a { left: 28px; }
+  .sheet-b { right: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

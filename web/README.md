@@ -1,0 +1,29 @@
+# Muda web
+
+Versión estática de Muda. Convierte archivos en el navegador, sin cuentas ni subida de documentos.
+
+## Requisitos
+
+Node.js 20 o posterior. El resultado de `npm run build` es la carpeta `dist/`, apta para servirse en `/muda-converter/`.
+
+```sh
+cd web
+npm ci
+npm test
+npm run build
+npm run preview
+```
+
+`npm test` reconstruye `dist/`, ejecuta las pruebas de documentos en Node y la matriz de riesgo en Chromium: HEIC de entrada y salida, PDF multipágina con recorte y rotación, TIFF/WebP, HTML sin red, archivos cifrados, ayuda de instalación y recarga sin conexión bajo `/muda-converter/`.
+
+## Privacidad y alcance
+
+- El procesamiento ocurre en un worker local. No hay API ni envío de archivos.
+- Los originales no se modifican. El navegador descarga copias `*-muda`.
+- No se descifran PDF ni DOCX protegidos.
+- El HTML se lee como contenido: no se ejecutan scripts ni se cargan recursos.
+- HEIC de salida solo se ofrece si el motor WASM puede codificar y volver a decodificar un archivo HEIC real.
+
+## Licencias de terceros
+
+Ver `THIRD_PARTY.md`. El crédito de la app enlaza a https://micaela-bahurlet.vercel.app/.

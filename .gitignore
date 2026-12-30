@@ -3,3 +3,8 @@
 .DS_Store
 dist/
 *.xcuserstate
+web/node_modules/
+web/dist/
+web/js/vendor/*
+!web/js/vendor/.gitkeep
+
