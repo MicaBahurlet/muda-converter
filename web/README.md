@@ -16,7 +16,9 @@ npm run preview
 
 `npm test` reconstruye `dist/`, ejecuta las pruebas de documentos en Node y la matriz de riesgo en Chromium: HEIC de entrada y salida, PDF multipágina con recorte y rotación, TIFF/WebP, HTML sin red, archivos cifrados, Unicode en PDF, ayuda de instalación y recarga sin conexión bajo `/muda-converter/`.
 
-`npm run test:matrix` repite esa matriz en Chromium, Firefox, WebKit, iPhone 13 (WebKit) y Pixel 7 (Chromium). También convierte una foto de varios megapíxeles, un PDF de varias páginas con texto y DOCX/RTF creados con `textutil` cuando esas herramientas están disponibles.
+`npm run test:matrix` repite esa matriz en Chromium, Firefox, WebKit, iPhone 13 (WebKit) y Pixel 7 (Chromium). También convierte una foto de varios megapíxeles, un PDF de varias páginas con texto y DOCX/RTF creados con `textutil` cuando esas herramientas están disponibles. En CI, `npm test` usa Chromium y no depende de herramientas de macOS; el workflow del PR suma Firefox.
+
+El service worker usa el prefijo de caché `muda-web-` y, al activarse, borra solo cachés de Muda. La fuente de emoji entra en el precache. La fuente CJK no se precarga: si no está en caché y no hay red, la conversión informa `fontUnavailable`.
 
 ## Privacidad y alcance
 

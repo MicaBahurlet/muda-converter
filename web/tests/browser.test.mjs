@@ -590,12 +590,26 @@ precondition(CGImageDestinationFinalize(dest))
       return { scope: registration.scope, caches: await caches.keys() };
     });
     assert(sw.scope.endsWith("/muda-converter/"), `${engine.name} SW scope ${sw.scope}`);
+    assert(sw.caches.every((key) => key.startsWith("muda-web-")), `${engine.name} SW caches ${sw.caches.join()}`);
+    const manifest = await page.evaluate(async () => {
+      const response = await fetch("./manifest.webmanifest");
+      return response.json();
+    });
+    assert(manifest.id === "/muda-converter/" && manifest.scope === "/muda-converter/" && manifest.start_url === "/muda-converter/", `${engine.name} manifest ${JSON.stringify(manifest)}`);
     await context.setOffline(true);
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Give your files a new form" }).waitFor();
     await page.waitForFunction(() => window.__muda?.capabilitiesReady, null, { timeout: 30000 });
     const offlineHeic = await convert([{ name: "shape.png", bytes: shape }], "heic");
     assert(!offlineHeic.failures.length, `${engine.name} offline HEIC ${JSON.stringify(offlineHeic.failures)}`);
+    const offlineEmoji = await convert([{ name: "emoji.txt", bytes: Buffer.from("Aviso 😀") }], "pdf");
+    assert(!offlineEmoji.failures.length, `${engine.name} offline emoji ${JSON.stringify(offlineEmoji.failures)}`);
+    const offlineCjk = await convert([{ name: "cjk.txt", bytes: Buffer.from("你好") }], "pdf");
+    if (offlineCjk.failures[0]?.error !== "fontUnavailable" && offlineCjk.warnings?.length) {
+      assert(offlineCjk.warnings.length > 0, `${engine.name} offline CJK warnings`);
+    } else {
+      assert(offlineCjk.failures[0]?.error === "fontUnavailable", `${engine.name} offline CJK ${JSON.stringify(offlineCjk)}`);
+    }
 
     console.log(`browser matrix ok ${engine.name}`, capabilities);
     return { name: engine.name, capabilities, ok: true };

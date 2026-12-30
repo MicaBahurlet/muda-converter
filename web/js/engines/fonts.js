@@ -1,3 +1,5 @@
+import { ConversionError } from "../errors.js";
+
 const PRIMARY = {
   regular: "DejaVuSans.ttf",
   bold: "DejaVuSans-Bold.ttf",
@@ -19,7 +21,10 @@ export function fontUrl(name) {
 
 export async function loadFontBytes(name) {
   if (cache.has(name)) return cache.get(name);
-  const pending = readBytes(fontUrl(name));
+  const pending = readBytes(fontUrl(name)).catch((error) => {
+    cache.delete(name);
+    throw error;
+  });
   cache.set(name, pending);
   return pending;
 }
@@ -42,12 +47,17 @@ export function needsEmoji(text) {
 }
 
 async function readBytes(url) {
-  if (url.protocol === "file:") {
-    const { readFile } = await import("node:fs/promises");
-    const { fileURLToPath } = await import("node:url");
-    return new Uint8Array(await readFile(fileURLToPath(url)));
+  try {
+    if (url.protocol === "file:") {
+      const { readFile } = await import("node:fs/promises");
+      const { fileURLToPath } = await import("node:url");
+      return new Uint8Array(await readFile(fileURLToPath(url)));
+    }
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`No se pudo leer la fuente ${url.pathname}`);
+    return new Uint8Array(await response.arrayBuffer());
+  } catch (error) {
+    if (error?.code === "fontUnavailable") throw error;
+    throw new ConversionError("fontUnavailable");
   }
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`No se pudo leer la fuente ${url.pathname}`);
-  return new Uint8Array(await response.arrayBuffer());
 }

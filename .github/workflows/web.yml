@@ -14,7 +14,7 @@ jobs:
   test-and-build:
     name: Pruebas y artefacto web
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: web
@@ -32,11 +32,14 @@ jobs:
       - name: Instalar
         run: npm ci
 
-      - name: Instalar Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Instalar Chromium y Firefox
+        run: npx playwright install --with-deps chromium firefox
 
       - name: Probar
         run: npm test
+
+      - name: Probar Firefox
+        run: MUDA_MATRIX=all MUDA_ENGINES=firefox node tests/browser.test.mjs
 
       - name: Compilar
         run: npm run build

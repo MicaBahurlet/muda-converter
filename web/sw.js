@@ -1,4 +1,5 @@
-const CACHE = "muda-web-v2";
+const CACHE_PREFIX = "muda-web-";
+const CACHE = `${CACHE_PREFIX}v3`;
 const PRECACHE = [
   "./",
   "./index.html",
@@ -40,6 +41,7 @@ const PRECACHE = [
   "./fonts/DejaVuSans-Oblique.ttf",
   "./fonts/DejaVuSans-BoldOblique.ttf",
   "./fonts/NotoSansSymbols2-Regular.ttf",
+  "./fonts/fallback/NotoEmoji.ttf",
   "./LICENSE",
   "./THIRD_PARTY.md",
 ];
@@ -51,7 +53,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key)));
     await self.clients.claim();
   })());
 });
