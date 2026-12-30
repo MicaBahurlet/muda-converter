@@ -67,8 +67,13 @@ assert test "$(plutil -extract CFBundleIdentifier raw "$plist")" = com.micaelaba
 assert test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 0.1.1
 assert test "$(plutil -extract LSMinimumSystemVersion raw "$plist")" = 14.0
 assert cmp -s "$resources/AppIcon.icns" "$ROOT/Assets/AppIcon/AppIcon.icns"
+localized_resources="$resources/Muda_MudaApp.bundle"
+# SwiftPM emits flat or Contents/Resources bundles depending on the toolchain.
+if [[ -d "$localized_resources/Contents/Resources" ]]; then
+    localized_resources="$localized_resources/Contents/Resources"
+fi
 for language in en es; do
-    assert test -s "$resources/Muda_MudaApp.bundle/Contents/Resources/$language.lproj/Localizable.strings"
+    assert plutil -lint "$localized_resources/$language.lproj/Localizable.strings"
 done
 
 inode="$(stat -f '%i' "$app")"
