@@ -1,0 +1,29 @@
+{
+  "name": "muda-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Conversor local de Muda para la web",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test tests/node.test.mjs && node tests/browser.test.mjs",
+    "test:matrix": "node scripts/build.mjs && node --test tests/node.test.mjs && MUDA_MATRIX=all node tests/browser.test.mjs",
+    "preview": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "dejavu-fonts-ttf": "2.37.3",
+    "elheif": "0.1.0",
+    "fflate": "0.8.4",
+    "pako": "1.0.11",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.10.38",
+    "utif": "3.1.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
