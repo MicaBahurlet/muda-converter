@@ -247,6 +247,24 @@ try {
   const jpegBack = await convert([{ name: "shape.jpg", bytes: Buffer.from(jpegIn.outputs[0].b64, "base64") }], "png");
   assert(!jpegBack.failures.length, `jpg→png failed ${JSON.stringify(jpegBack.failures)}`);
   if (process.platform === "darwin") {
+    const folder = mkdtempSync(join(tmpdir(), "muda-orient-"));
+    const oriented = join(folder, "oriented.jpeg");
+    execFileSync("swift", ["-e", `
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+import CoreGraphics
+let url = URL(fileURLWithPath: "${oriented}")
+let ctx = CGContext(data: nil, width: 40, height: 24, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)!
+CGImageDestinationAddImage(dest, ctx.makeImage()!, [kCGImagePropertyOrientation: 6] as CFDictionary)
+precondition(CGImageDestinationFinalize(dest))
+`]);
+    const rotated = await convert([{ name: "oriented.jpeg", bytes: readFileSync(oriented) }], "png");
+    const size = await inspectImage(rotated.outputs[0].b64);
+    assert(size.width === 24 && size.height === 40, `EXIF orientation ${size.width}x${size.height}`);
+  }
+  if (process.platform === "darwin") {
     const folder = mkdtempSync(join(tmpdir(), "muda-heic-"));
     const pngPath = join(folder, "apple.png");
     const heicPath = join(folder, "apple.heic");
