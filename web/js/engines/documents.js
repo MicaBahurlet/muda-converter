@@ -1,7 +1,9 @@
-import { PDFDocument, StandardFonts, rgb } from "../vendor/pdf-lib.js";
+import { PDFDocument, rgb } from "../vendor/pdf-lib.js";
+import fontkit from "../vendor/fontkit.js";
 import { ConversionError } from "../errors.js";
 import { checkCancelled } from "../limits.js";
 import { parseDocx, writeDocx } from "./docx.js";
+import { loadFallbackFont, loadPrimaryFonts, needsCjk, needsEmoji } from "./fonts.js";
 import { parseHtml } from "./html.js";
 import { parseRtf, writeRtf } from "./rtf.js";
 import { decodePlainText, readDocumentBytes } from "./text.js";
@@ -23,21 +25,28 @@ export function runsToText(runs) {
 
 export async function writeDocument(runs, output, signal, progress) {
   checkCancelled(signal);
-  if (output === "txt") return new TextEncoder().encode(runsToText(runs));
-  if (output === "rtf") return writeRtf(runs);
-  if (output === "docx") return writeDocx(runs);
+  if (output === "txt") return { bytes: new TextEncoder().encode(runsToText(runs)), missing: [] };
+  if (output === "rtf") return { bytes: writeRtf(runs), missing: [] };
+  if (output === "docx") return { bytes: writeDocx(runs), missing: [] };
   if (output === "pdf") return writeTextPdf(runs, signal, progress);
   throw new ConversionError("unsupported");
 }
 
 async function writeTextPdf(runs, signal, progress) {
   const pdf = await PDFDocument.create();
-  const fonts = {
-    regular: await pdf.embedFont(StandardFonts.Helvetica),
-    bold: await pdf.embedFont(StandardFonts.HelveticaBold),
-    italic: await pdf.embedFont(StandardFonts.HelveticaOblique),
-    boldItalic: await pdf.embedFont(StandardFonts.HelveticaBoldOblique),
+  pdf.registerFontkit(fontkit);
+  const primary = await loadPrimaryFonts();
+  const faces = {
+    regular: await embed(pdf, primary.regular),
+    bold: await embed(pdf, primary.bold),
+    italic: await embed(pdf, primary.italic),
+    boldItalic: await embed(pdf, primary.boldItalic),
+    symbols: await embed(pdf, primary.symbols),
   };
+  const text = runsToText(runs);
+  if (needsCjk(text)) faces.cjk = await embed(pdf, await loadFallbackFont("cjk"));
+  if (needsEmoji(text)) faces.emoji = await embed(pdf, await loadFallbackFont("emoji"));
+
   const pageWidth = 595;
   const pageHeight = 842;
   const margin = 48;
@@ -45,14 +54,8 @@ async function writeTextPdf(runs, signal, progress) {
   let page = pdf.addPage([pageWidth, pageHeight]);
   let y = pageHeight - margin;
   let pageIndex = 1;
+  const missing = new Set();
   progress?.(pageIndex, 0);
-
-  const fontFor = (run) => {
-    if (run.bold && run.italic) return fonts.boldItalic;
-    if (run.bold) return fonts.bold;
-    if (run.italic) return fonts.italic;
-    return fonts.regular;
-  };
 
   const ensure = (size) => {
     if (y - size < margin) {
@@ -64,25 +67,52 @@ async function writeTextPdf(runs, signal, progress) {
     }
   };
 
-  const paragraphs = runsToText(runs).length ? splitLines(runs) : [[]];
+  const paragraphs = text.length ? splitLines(runs) : [[]];
   for (const line of paragraphs) {
-    const wrapped = wrapLine(line, fonts, maxWidth);
+    const wrapped = wrapLine(line, faces, maxWidth, missing);
     for (const visual of wrapped) {
       const size = Math.max(12, ...visual.map((run) => run.size || 12));
       const leading = size * 1.25;
       ensure(leading);
       let x = margin;
-      for (const run of visual) {
-        const font = fontFor(run);
-        const text = sanitizeWinAnsi(run.text);
-        page.drawText(text, { x, y: y - size, size: run.size || 12, font, color: rgb(0, 0, 0) });
-        x += font.widthOfTextAtSize(text, run.size || 12);
+      for (const piece of visual) {
+        page.drawText(piece.text, {
+          x,
+          y: y - (piece.size || 12),
+          size: piece.size || 12,
+          font: piece.font,
+          color: rgb(0, 0, 0),
+        });
+        x += piece.font.widthOfTextAtSize(piece.text, piece.size || 12);
       }
       y -= leading;
     }
   }
   checkCancelled(signal);
-  return pdf.save();
+  return { bytes: await pdf.save(), missing: [...missing] };
+}
+
+async function embed(pdf, bytes) {
+  const font = await pdf.embedFont(bytes, { subset: true });
+  font.__mudaBytes = bytes;
+  font.__mudaKit = fontkit.create(bytes);
+  return font;
+}
+
+function faceFor(run, faces) {
+  if (run.bold && run.italic) return faces.boldItalic;
+  if (run.bold) return faces.bold;
+  if (run.italic) return faces.italic;
+  return faces.regular;
+}
+
+function glyphFont(char, preferred, faces) {
+  const code = char.codePointAt(0);
+  const candidates = [preferred, faces.symbols, faces.regular, faces.cjk, faces.emoji].filter(Boolean);
+  for (const font of candidates) {
+    if (font.__mudaKit.hasGlyphForCodePoint(code)) return font;
+  }
+  return null;
 }
 
 function splitLines(runs) {
@@ -97,38 +127,49 @@ function splitLines(runs) {
   return lines;
 }
 
-function wrapLine(line, fonts, maxWidth) {
+function wrapLine(line, faces, maxWidth, missing) {
   if (!line.length) return [[]];
   const visual = [[]];
   let width = 0;
-  const fontFor = (run) => {
-    if (run.bold && run.italic) return fonts.boldItalic;
-    if (run.bold) return fonts.bold;
-    if (run.italic) return fonts.italic;
-    return fonts.regular;
-  };
   for (const run of line) {
+    const preferred = faceFor(run, faces);
     const words = run.text.split(/(\s+)/);
     for (const word of words) {
-      const piece = { ...run, text: word };
-      const w = fontFor(run).widthOfTextAtSize(sanitizeWinAnsi(word), run.size || 12);
-      if (width + w > maxWidth && width > 0 && word.trim()) {
+      const pieces = shapeWord(word, run, preferred, faces, missing);
+      const wordWidth = pieces.reduce((sum, piece) => sum + piece.font.widthOfTextAtSize(piece.text, piece.size || 12), 0);
+      if (width + wordWidth > maxWidth && width > 0 && word.trim()) {
         visual.push([]);
         width = 0;
       }
-      visual[visual.length - 1].push(piece);
-      width += w;
+      visual[visual.length - 1].push(...pieces);
+      width += wordWidth;
     }
   }
   return visual;
 }
 
-function sanitizeWinAnsi(text) {
-  return [...text].map((ch) => {
-    const code = ch.charCodeAt(0);
-    if (code === 9) return " ";
-    if (code >= 32 && code <= 126) return ch;
-    if ("ÁÉÍÓÚÜÑáéíóúüñ¿¡ªº°€".includes(ch) || (code >= 160 && code <= 255)) return ch;
-    return "?";
-  }).join("");
+function shapeWord(word, run, preferred, faces, missing) {
+  const pieces = [];
+  for (const char of word) {
+    if (char === "\t") {
+      pieces.push({ text: " ", size: run.size, font: preferred });
+      continue;
+    }
+    const font = glyphFont(char, preferred, faces);
+    if (!font) {
+      missing.add(char);
+      const fallback = faces.symbols.__mudaKit.hasGlyphForCodePoint(0x25a1) ? faces.symbols : preferred;
+      const mark = fallback.__mudaKit.hasGlyphForCodePoint(0x25a1) ? "□" : "?";
+      appendPiece(pieces, { text: mark, size: run.size, font: fallback });
+      continue;
+    }
+    appendPiece(pieces, { text: char, size: run.size, font });
+  }
+  return pieces;
+}
+
+function appendPiece(pieces, piece) {
+  const last = pieces[pieces.length - 1];
+  if (last && last.font === piece.font && last.size === piece.size) last.text += piece.text;
+  else pieces.push({ ...piece });
 }

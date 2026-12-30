@@ -10,6 +10,7 @@ const state = {
   capabilities: { imageEncoders: ["png", "jpg"] },
   report: null,
   deferredInstall: null,
+  capabilitiesReady: false,
 };
 
 const els = {
@@ -54,6 +55,32 @@ function copy(key, vars) {
   return t(state.lang, key, vars);
 }
 
+function installPath() {
+  const ua = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod/.test(ua)) return "ios";
+  if (/Android/.test(ua)) return "android";
+  if (/Firefox\//.test(ua) && !/Seamonkey/i.test(ua)) return "firefoxDesktop";
+  if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua)) return "safariMac";
+  return "chromeDesktop";
+}
+
+function highlightInstallPath() {
+  const current = installPath();
+  const map = {
+    chromeDesktop: "#install-chrome",
+    safariMac: "#install-safari",
+    firefoxDesktop: "#install-firefox",
+    ios: "#install-ios",
+    android: "#install-android",
+  };
+  for (const [key, selector] of Object.entries(map)) {
+    const item = document.querySelector(selector);
+    item.toggleAttribute("aria-current", key === current);
+    item.classList.toggle("current", key === current);
+  }
+  document.querySelector("#install-dialog").dataset.platform = current;
+}
+
 function renderChrome() {
   document.documentElement.lang = state.lang;
   els.lang.textContent = copy("button.language");
@@ -77,6 +104,7 @@ function renderChrome() {
   document.querySelector("#install-help").textContent = copy("install.help");
   document.querySelector("#install-chrome").textContent = copy("install.chromeDesktop");
   document.querySelector("#install-safari").textContent = copy("install.safariMac");
+  document.querySelector("#install-firefox").textContent = copy("install.firefoxDesktop");
   document.querySelector("#install-ios").textContent = copy("install.ios");
   document.querySelector("#install-android").textContent = copy("install.android");
   document.querySelector("#install-unavailable").textContent = copy("install.unavailable");
@@ -170,6 +198,17 @@ function renderReport(report) {
     }
     els.results.append(head, list);
   }
+  if (report.warnings?.length) {
+    const title = document.createElement("p");
+    title.textContent = copy("result.missing");
+    els.results.append(title);
+    for (const warning of report.warnings) {
+      const line = document.createElement("p");
+      line.className = "muted";
+      line.textContent = `${warning.source}: ${warning.missing.join(" ")}`;
+      els.results.append(line);
+    }
+  }
   if (report.failures.length) {
     const title = document.createElement("p");
     title.textContent = copy("result.errors");
@@ -227,6 +266,8 @@ function bindWorker() {
     const message = event.data || {};
     if (message.type === "capabilities") {
       state.capabilities = message.capabilities;
+      state.capabilitiesReady = true;
+      window.__muda.capabilitiesReady = true;
       renderSelection();
       return;
     }
@@ -280,7 +321,10 @@ els.cancel.addEventListener("click", () => {
   worker.postMessage({ type: "cancel" });
 });
 els.combine.addEventListener("change", () => { state.combine = els.combine.checked; });
-els.help.addEventListener("click", () => els.dialog.showModal());
+  els.help.addEventListener("click", () => {
+    highlightInstallPath();
+    els.dialog.showModal();
+  });
 els.install.addEventListener("click", async () => {
   if (!state.deferredInstall) {
     els.dialog.showModal();
@@ -334,4 +378,5 @@ window.__muda = {
     return convertBatch(files, format, { ...options, capabilities: options.capabilities || state.capabilities });
   },
   capabilities: () => state.capabilities,
+  capabilitiesReady: false,
 };

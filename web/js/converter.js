@@ -15,7 +15,7 @@ export async function convertBatch(files, output, options = {}) {
   const allowed = commonOutputs(names, capabilities.imageEncoders);
   if (!allowed.includes(output)) throw new ConversionError("unsupported");
 
-  const report = { outputs: [], failures: [], cancelled: false };
+  const report = { outputs: [], failures: [], warnings: [], cancelled: false };
   if (options.combine && canCombine(names, output)) {
     try {
       checkCancelled(signal);
@@ -42,6 +42,9 @@ export async function convertBatch(files, output, options = {}) {
       update();
       const produced = await convertOne(file, output, capabilities, signal, update);
       report.outputs.push(...produced);
+      for (const item of produced) {
+        if (item.missing?.length) report.warnings.push({ source: file.name, missing: item.missing });
+      }
       progress({ source: file.name, completed: index + 1, total: files.length, page: null, pageCount: null });
     } catch (error) {
       if (errorCode(error) === "cancelled") {
@@ -78,8 +81,13 @@ async function convertOne(file, output, capabilities, signal, update) {
     return [{ name: resultName(file.name, output), mime: mimeFor(output), bytes }];
   }
   const runs = readRuns(file.bytes, input, signal);
-  const bytes = await writeDocument(runs, output, signal, update);
-  return [{ name: resultName(file.name, output), mime: mimeFor(output), bytes }];
+  const written = await writeDocument(runs, output, signal, update);
+  return [{
+    name: resultName(file.name, output),
+    mime: mimeFor(output),
+    bytes: written.bytes,
+    missing: written.missing || [],
+  }];
 }
 
 function renameOutputs(outputs) {

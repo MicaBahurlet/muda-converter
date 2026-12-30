@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#4a3fb3">
     <meta name="description" content="Muda convierte imágenes, PDF y documentos simples en este dispositivo.">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <!-- pdf.js corre con isEvalSupported: false. unsafe-eval sigue haciendo falta porque el worker HEIC hereda este CSP y Emscripten embind usa Function(). -->
     <title>Muda</title>
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icons/icon-192.png" type="image/png">
@@ -88,6 +89,7 @@
         <ul>
           <li id="install-chrome"></li>
           <li id="install-safari"></li>
+          <li id="install-firefox"></li>
           <li id="install-ios"></li>
           <li id="install-android"></li>
         </ul>

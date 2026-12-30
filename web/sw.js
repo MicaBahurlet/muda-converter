@@ -1,4 +1,4 @@
-const CACHE = "muda-web-v1";
+const CACHE = "muda-web-v2";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -19,10 +19,12 @@ const PRECACHE = [
   "./js/engines/xml.js",
   "./js/engines/docx.js",
   "./js/engines/documents.js",
+  "./js/engines/fonts.js",
   "./js/engines/heic.js",
   "./js/engines/images.js",
   "./js/engines/pdf.js",
   "./js/vendor/pdf-lib.js",
+  "./js/vendor/fontkit.js",
   "./js/vendor/fflate.js",
   "./js/vendor/pako.js",
   "./js/vendor/utif.js",
@@ -33,6 +35,13 @@ const PRECACHE = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
+  "./fonts/DejaVuSans.ttf",
+  "./fonts/DejaVuSans-Bold.ttf",
+  "./fonts/DejaVuSans-Oblique.ttf",
+  "./fonts/DejaVuSans-BoldOblique.ttf",
+  "./fonts/NotoSansSymbols2-Regular.ttf",
+  "./LICENSE",
+  "./THIRD_PARTY.md",
 ];
 
 self.addEventListener("install", (event) => {

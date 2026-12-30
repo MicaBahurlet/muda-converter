@@ -7,4 +7,10 @@ web/node_modules/
 web/dist/
 web/js/vendor/*
 !web/js/vendor/.gitkeep
+web/fonts/DejaVuSans.ttf
+web/fonts/DejaVuSans-Bold.ttf
+web/fonts/DejaVuSans-Oblique.ttf
+web/fonts/DejaVuSans-BoldOblique.ttf
+web/.pw-tmp/
+web/ffprof1589/
 

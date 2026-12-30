@@ -51,12 +51,13 @@ describe("documents", () => {
       if (input === "docx") assert.equal(runs[0].bold, true);
       for (const output of ["txt", "rtf", "docx", "pdf"]) {
         const written = await writeDocument(runs, output);
-        if (output === "txt") assert.match(new TextDecoder().decode(written), /Hola café/);
-        if (output === "rtf") assert.match(runsToText(parseRtf(written)), /Hola café/);
-        if (output === "docx") assert.match(runsToText(parseDocx(written)), /Segunda línea/);
+        if (output === "txt") assert.match(new TextDecoder().decode(written.bytes), /Hola café/);
+        if (output === "rtf") assert.match(runsToText(parseRtf(written.bytes)), /Hola café/);
+        if (output === "docx") assert.match(runsToText(parseDocx(written.bytes)), /Segunda línea/);
         if (output === "pdf") {
-          const pdf = await PDFDocument.load(written);
+          const pdf = await PDFDocument.load(written.bytes);
           assert.ok(pdf.getPageCount() >= 1);
+          assert.deepEqual(written.missing, []);
         }
       }
     }
@@ -65,10 +66,51 @@ describe("documents", () => {
   test("paginates long text PDFs", async () => {
     const text = Array.from({ length: 260 }, (_, i) => `Línea ${i + 1}`).join("\n");
     const pdfBytes = await writeDocument([{ text, bold: false, italic: false, size: 12 }], "pdf");
-    const pdf = await PDFDocument.load(pdfBytes);
+    const pdf = await PDFDocument.load(pdfBytes.bytes);
     assert.ok(pdf.getPageCount() > 1);
   });
+
+  test("keeps extended unicode in generated PDFs", async () => {
+    const sample = "Café naïve Ελληνικά кириллица «hola» — → ← ↔";
+    const written = await writeDocument([{ text: sample, bold: false, italic: false, size: 12 }], "pdf");
+    assert.deepEqual(written.missing, []);
+    const extracted = await extractPdfText(written.bytes);
+    for (const piece of ["Café", "naïve", "Ελληνικά", "кириллица", "→", "←"]) {
+      assert.match(extracted, new RegExp(piece));
+    }
+    const cjk = await writeDocument([{ text: "你好こんにちは", bold: false, italic: false, size: 12 }], "pdf");
+    assert.deepEqual(cjk.missing, []);
+    assert.match(await extractPdfText(cjk.bytes), /你好/);
+    const emoji = await writeDocument([{ text: "Aviso 😀", bold: false, italic: false, size: 12 }], "pdf");
+    assert.deepEqual(emoji.missing, []);
+    assert.match(await extractPdfText(emoji.bytes), /😀/);
+    const latinPdf = await writeDocument([{ text: sample, bold: false, italic: false, size: 12 }], "pdf");
+    assert.ok(latinPdf.bytes.length < 200_000, `subset PDF too large: ${latinPdf.bytes.length}`);
+  });
+
+  test("reports characters that no packaged font can draw", async () => {
+    const rare = "\u{13000}";
+    const written = await writeDocument([{ text: `Visible ${rare}`, bold: false, italic: false, size: 12 }], "pdf");
+    assert.ok(written.missing.includes(rare), `missing ${JSON.stringify(written.missing)}`);
+    const extracted = await extractPdfText(written.bytes);
+    assert.match(extracted, /Visible/);
+    assert.doesNotMatch(extracted, /\?/);
+  });
 });
+
+async function extractPdfText(bytes) {
+  const pdfjs = await import("../js/vendor/pdfjs/pdf.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("../js/vendor/pdfjs/pdf.worker.mjs", import.meta.url).href;
+  const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false, useSystemFonts: true }).promise;
+  let text = "";
+  for (let i = 1; i <= doc.numPages; i += 1) {
+    const page = await doc.getPage(i);
+    const content = await page.getTextContent();
+    text += content.items.map((item) => item.str).join("");
+  }
+  await doc.destroy();
+  return text;
+}
 
 describe("html privacy", () => {
   test("does not request resources or keep ignored markup", async () => {
