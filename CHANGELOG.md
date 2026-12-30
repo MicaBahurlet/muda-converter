@@ -2,5 +2,7 @@
 
 ## Sin publicar
 
-- Base de SwiftPM para macOS 14/Apple Silicon con una ventana SwiftUI de desarrollo, localización en español e inglés, y prueba inicial del módulo Core.
-- Script de empaquetado local para generar un DMG con una app firmada de forma ad hoc, una vez incorporado el ícono.
+- Conversión local de imágenes, PDF y documentos simples; modos por lote, imágenes a un PDF y PDF a imágenes por página.
+- Ventana SwiftUI bilingüe con arrastrar y soltar, selección de archivos, progreso, cancelación, resultados en Finder y crédito.
+- Ícono macOS original y empaquetado local con firma ad hoc.
+- Pruebas sintéticas de interoperabilidad, orientación, privacidad, cancelación y colisiones.
