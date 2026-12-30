@@ -50,3 +50,8 @@ iconutil -c icns .build/Muda.iconset -o Assets/AppIcon/AppIcon.icns
 ```
 
 El script compila para `arm64`, incluye el ícono y el bundle de recursos, firma la app de forma ad hoc y crea `dist/Muda-0.1.0-arm64.dmg` con un acceso a `/Applications`. Se pueden indicar `VERSION` (formato `X.Y.Z`), `BUILD_NUMBER`, `ICON_PATH` y `OUTPUT_DIR` por entorno. Las rutas relativas parten de la raíz del repo. La firma ad hoc no equivale a firma Developer ID ni notarización.
+
+## Versionado y distribución
+
+- Los PR a `main` ejecutan las pruebas y compilan en Apple Silicon. Un tag `vX.Y.Z` sobre `main` repite las pruebas y empaqueta esa versión con su SHA-256; ambos quedan como un artefacto de Actions en este repositorio privado. El workflow no publica releases ni usa credenciales de otro repositorio.
+- Para publicar una beta, verificar el DMG construido desde el tag y adjuntarlo con su checksum a la release privada. Publicar manualmente esa misma copia en el único canal público, `MicaBahurlet/mac-app-downloads`: renombrarla `Muda-X.Y.Z.dmg`, recalcular el checksum con ese nombre y adjuntar solo esos dos archivos y notas de versión a la prerelease `muda-vX.Y.Z`. No publicar código fuente ni fixtures y no reemplazar archivos de una versión publicada.
