@@ -605,10 +605,23 @@ precondition(CGImageDestinationFinalize(dest))
     const offlineEmoji = await convert([{ name: "emoji.txt", bytes: Buffer.from("Aviso 😀") }], "pdf");
     assert(!offlineEmoji.failures.length, `${engine.name} offline emoji ${JSON.stringify(offlineEmoji.failures)}`);
     const offlineCjk = await convert([{ name: "cjk.txt", bytes: Buffer.from("你好") }], "pdf");
-    if (offlineCjk.failures[0]?.error !== "fontUnavailable" && offlineCjk.warnings?.length) {
-      assert(offlineCjk.warnings.length > 0, `${engine.name} offline CJK warnings`);
+    if (offlineCjk.failures.length) {
+      assert(offlineCjk.failures[0]?.error === "fontUnavailable", `${engine.name} offline CJK ${JSON.stringify(offlineCjk.failures)}`);
     } else {
-      assert(offlineCjk.failures[0]?.error === "fontUnavailable", `${engine.name} offline CJK ${JSON.stringify(offlineCjk)}`);
+      const cjkText = await page.evaluate(async (payload) => {
+        const pdfjs = await import("./js/vendor/pdfjs/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = "./js/vendor/pdfjs/pdf.worker.mjs";
+        const bin = atob(payload);
+        const data = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i += 1) data[i] = bin.charCodeAt(i);
+        const doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+        const page = await doc.getPage(1);
+        const content = await page.getTextContent();
+        const text = content.items.map((item) => item.str).join("");
+        await doc.destroy();
+        return text;
+      }, offlineCjk.outputs[0].b64);
+      assert(cjkText.includes("你好") || offlineCjk.outputs[0].missing?.length, `${engine.name} offline CJK silent loss ${cjkText}`);
     }
 
     console.log(`browser matrix ok ${engine.name}`, capabilities);
