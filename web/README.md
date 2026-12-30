@@ -14,7 +14,9 @@ npm run build
 npm run preview
 ```
 
-`npm test` reconstruye `dist/`, ejecuta las pruebas de documentos en Node y la matriz de riesgo en Chromium: HEIC de entrada y salida, PDF multipágina con recorte y rotación, TIFF/WebP, HTML sin red, archivos cifrados, ayuda de instalación y recarga sin conexión bajo `/muda-converter/`.
+`npm test` reconstruye `dist/`, ejecuta las pruebas de documentos en Node y la matriz de riesgo en Chromium: HEIC de entrada y salida, PDF multipágina con recorte y rotación, TIFF/WebP, HTML sin red, archivos cifrados, Unicode en PDF, ayuda de instalación y recarga sin conexión bajo `/muda-converter/`.
+
+`npm run test:matrix` repite esa matriz en Chromium, Firefox, WebKit, iPhone 13 (WebKit) y Pixel 7 (Chromium). También convierte una foto de varios megapíxeles, un PDF de varias páginas con texto y DOCX/RTF creados con `textutil` cuando esas herramientas están disponibles.
 
 ## Privacidad y alcance
 
