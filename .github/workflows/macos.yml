@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  test-and-package:
-    name: Pruebas y compilación (arm64)
+  test:
+    name: Pruebas de código e instalación (arm64)
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -29,28 +29,7 @@ jobs:
         run: swift test --disable-xctest
 
       - name: Compilar
-        if: github.ref_type != 'tag'
         run: swift build
 
-      - name: Empaquetar desde el tag y calcular SHA-256
-        if: github.ref_type == 'tag'
-        shell: bash
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          VERSION="$version" BUILD_NUMBER="$GITHUB_RUN_NUMBER" ./scripts/build-dmg.sh
-          cd dist
-          dmg="Muda-$version-arm64.dmg"
-          shasum -a 256 "$dmg" > "$dmg.sha256"
-          shasum -a 256 -c "$dmg.sha256"
-
-      - name: Entregar el DMG y el checksum en el repositorio privado
-        if: github.ref_type == 'tag'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: Muda-${{ github.ref_name }}-arm64
-          path: |
-            dist/Muda-*-arm64.dmg
-            dist/Muda-*-arm64.dmg.sha256
-          if-no-files-found: error
-          compression-level: 0
+      - name: Probar instalación en un destino temporal
+        run: bash scripts/test-install-local.sh

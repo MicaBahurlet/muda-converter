@@ -1,8 +1,33 @@
 # Muda
 
+[English](README.en.md)
+
 Muda convierte imágenes, PDF y documentos simples en tu Mac. No requiere cuenta, dependencias externas ni conexión a internet.
 
 Hecho por / Made by [Micaela Bahurlet](https://micaela-bahurlet.vercel.app/).
+
+## Instalación desde el código fuente
+
+Muda 0.1.1 requiere macOS 14 o posterior, una Mac con Apple Silicon y una terminal `arm64` nativa (sin Rosetta). Instalá o actualizá las Xcode Command Line Tools para tener Swift 6.0 o posterior; no hace falta Xcode completo. Podés comprobarlo con `uname -m` y `swift --version`.
+
+Descargá y descomprimí el código fuente del tag `v0.1.1`, o cloná este repositorio y seleccioná ese tag. Desde la raíz del código descargado:
+
+```sh
+bash scripts/install-local.sh
+```
+
+El script compila y verifica una app con firma ad hoc local, con ícono y recursos en ambos idiomas. La instala en `~/Applications/Muda.app`, lista para abrir desde Finder. No necesita `sudo`, no monta un DMG, no escribe en `/Applications` ni modifica Gatekeeper o la cuarentena.
+
+Si ya existe `Muda.app` en el destino, aunque sea un archivo o un enlace simbólico roto, el instalador no lo modifica. Mové manualmente esa app, archivo o enlace fuera de la carpeta de destino y volvé a ejecutar el comando. No hay opción para forzar el reemplazo.
+
+Para probar la instalación o usar otra carpeta de usuario:
+
+```sh
+destino="$(mktemp -d)"
+bash scripts/install-local.sh --destination "$destino"
+```
+
+`--destination` recibe una carpeta, no la ruta a `Muda.app`. Las rutas relativas parten del directorio desde donde invocás el script.
 
 ## Uso y formatos
 
@@ -29,6 +54,7 @@ La app requiere macOS 14 o superior en Apple Silicon. Para compilar y probar, us
 swift build
 swift run Muda
 swift test --disable-xctest
+bash scripts/test-install-local.sh
 ```
 
 La versión web estática vive en `web/`. Se instala, prueba y construye con `npm ci`, `npm test` y `npm run build` dentro de esa carpeta. El artefacto resultante se sirve en `/muda-converter/`.
@@ -51,9 +77,13 @@ iconutil -c icns .build/Muda.iconset -o Assets/AppIcon/AppIcon.icns
 ./scripts/build-dmg.sh
 ```
 
-El script compila para `arm64`, incluye el ícono y el bundle de recursos, firma la app de forma ad hoc y crea `dist/Muda-0.1.0-arm64.dmg` con un acceso a `/Applications`. Se pueden indicar `VERSION` (formato `X.Y.Z`), `BUILD_NUMBER`, `ICON_PATH` y `OUTPUT_DIR` por entorno. Las rutas relativas parten de la raíz del repo. La firma ad hoc no equivale a firma Developer ID ni notarización.
+El script opcional comparte el armado de la app con el instalador y crea `dist/Muda-0.1.1-arm64.dmg` con un acceso a `/Applications` dentro de la imagen. Se pueden indicar `VERSION` (formato `X.Y.Z`), `BUILD_NUMBER`, `ICON_PATH` y `OUTPUT_DIR` por entorno. En este script, las rutas relativas parten de la raíz del repo. La firma ad hoc no equivale a firma Developer ID ni notarización.
 
 ## Versionado y distribución
 
-- Los PR a `main` ejecutan las pruebas y compilan en Apple Silicon. Un tag `vX.Y.Z` sobre `main` repite las pruebas y empaqueta esa versión con su SHA-256; ambos quedan como un artefacto de Actions en este repositorio privado. El workflow no publica releases ni usa credenciales de otro repositorio.
-- Para publicar una beta, verificar el DMG construido desde el tag y adjuntarlo con su checksum a la release privada. Publicar manualmente esa misma copia en el único canal público, `MicaBahurlet/mac-app-downloads`: renombrarla `Muda-X.Y.Z.dmg`, recalcular el checksum con ese nombre y adjuntar solo esos dos archivos y notas de versión a la prerelease `muda-vX.Y.Z`. No publicar código fuente ni fixtures y no reemplazar archivos de una versión publicada.
+- Los PR a `main`, incluidos los de forks, ejecutan pruebas, compilación e instalación temporal en Apple Silicon con permisos de solo lectura y sin secretos. Los tags de versión ejecutan las mismas comprobaciones.
+- Desde 0.1.1, las releases distribuyen solo código fuente. `main` está bloqueada: los PR se abren para revisión y no se fusionan. El tag `vX.Y.Z` apunta al commit probado de la rama de release. GitHub genera los archivos de código fuente; la release no adjunta un DMG. El workflow no publica releases ni sube artefactos.
+
+## Licencia
+
+[MIT](LICENSE).
