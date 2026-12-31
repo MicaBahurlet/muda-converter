@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#4a3fb3">
+    <meta name="theme-color" content="#f1f1f3">
     <meta name="description" content="Muda convierte imágenes, PDF y documentos simples en este dispositivo.">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <!-- pdf.js corre con isEvalSupported: false. unsafe-eval sigue haciendo falta porque el worker HEIC hereda este CSP y Emscripten embind usa Function(). -->
@@ -74,7 +74,7 @@
       <footer>
         <p id="footer"></p>
         <div class="footer-actions">
-          <button type="button" class="ghost" id="install" hidden></button>
+          <button type="button" class="ghost" id="install"></button>
           <button type="button" class="ghost" id="help"></button>
           <a id="credit" href="https://micaela-bahurlet.vercel.app/" rel="noopener noreferrer" target="_blank"></a>
         </div>
@@ -85,16 +85,26 @@
       <form method="dialog">
         <h2 id="install-title"></h2>
         <p id="install-ready" hidden></p>
+        <figure class="install-bar" id="install-visual" hidden>
+          <div class="install-bar-field" aria-hidden="true">
+            <span class="install-bar-url">muda-converter</span>
+            <span class="install-bar-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3.5v11"/>
+                <path d="M7.5 10.5 12 15l4.5-4.5"/>
+                <path d="M5 16.5v2A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-2"/>
+              </svg>
+            </span>
+            <span class="install-bar-star">★</span>
+          </div>
+          <figcaption id="install-icon"></figcaption>
+        </figure>
+        <p id="install-path"></p>
         <p id="install-help"></p>
-        <ul>
-          <li id="install-chrome"></li>
-          <li id="install-safari"></li>
-          <li id="install-firefox"></li>
-          <li id="install-ios"></li>
-          <li id="install-android"></li>
-        </ul>
-        <p id="install-unavailable"></p>
-        <button type="submit" class="solid" id="install-close">OK</button>
+        <div class="dialog-actions">
+          <button type="button" class="solid" id="install-confirm" hidden></button>
+          <button type="submit" class="ghost" id="install-close">OK</button>
+        </div>
       </form>
     </dialog>
 

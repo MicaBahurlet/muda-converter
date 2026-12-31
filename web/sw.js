@@ -1,10 +1,11 @@
 const CACHE_PREFIX = "muda-web-";
-const CACHE = `${CACHE_PREFIX}v3`;
+const CACHE = `${CACHE_PREFIX}v6`;
 const PRECACHE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./css/app.css",
+  "./fonts/ui/montserrat-latin.woff2",
   "./js/app.js",
   "./js/worker.js",
   "./js/converter.js",

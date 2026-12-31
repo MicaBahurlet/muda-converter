@@ -55,9 +55,14 @@ function copy(key, vars) {
   return t(state.lang, key, vars);
 }
 
+function isStandalone() {
+  return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+}
+
 function installPath() {
   const ua = navigator.userAgent || "";
-  if (/iPhone|iPad|iPod/.test(ua)) return "ios";
+  const iPad = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  if (/iPhone|iPad|iPod/.test(ua) || iPad) return "ios";
   if (/Android/.test(ua)) return "android";
   if (/Firefox\//.test(ua) && !/Seamonkey/i.test(ua)) return "firefoxDesktop";
   if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua)) return "safariMac";
@@ -66,19 +71,29 @@ function installPath() {
 
 function highlightInstallPath() {
   const current = installPath();
-  const map = {
-    chromeDesktop: "#install-chrome",
-    safariMac: "#install-safari",
-    firefoxDesktop: "#install-firefox",
-    ios: "#install-ios",
-    android: "#install-android",
+  const keys = {
+    chromeDesktop: "install.chromeDesktop",
+    safariMac: "install.safariMac",
+    firefoxDesktop: "install.firefoxDesktop",
+    ios: "install.ios",
+    android: "install.android",
   };
-  for (const [key, selector] of Object.entries(map)) {
-    const item = document.querySelector(selector);
-    item.toggleAttribute("aria-current", key === current);
-    item.classList.toggle("current", key === current);
-  }
+  document.querySelector("#install-path").textContent = copy(keys[current]);
+  document.querySelector("#install-visual").hidden = current !== "chromeDesktop";
+  document.querySelector("#install-ready").hidden = !state.deferredInstall;
+  document.querySelector("#install-confirm").hidden = !state.deferredInstall;
+  els.install.hidden = isStandalone();
   document.querySelector("#install-dialog").dataset.platform = current;
+}
+
+async function promptInstall() {
+  if (!state.deferredInstall) return false;
+  const promptEvent = state.deferredInstall;
+  state.deferredInstall = null;
+  highlightInstallPath();
+  promptEvent.prompt();
+  const choice = await promptEvent.userChoice;
+  return choice?.outcome === "accepted";
 }
 
 function renderChrome() {
@@ -101,13 +116,10 @@ function renderChrome() {
   els.credit.textContent = copy("credit.author");
   document.querySelector("#install-title").textContent = copy("install.title");
   document.querySelector("#install-ready").textContent = copy("install.ready");
+  document.querySelector("#install-icon").textContent = copy("install.icon");
   document.querySelector("#install-help").textContent = copy("install.help");
-  document.querySelector("#install-chrome").textContent = copy("install.chromeDesktop");
-  document.querySelector("#install-safari").textContent = copy("install.safariMac");
-  document.querySelector("#install-firefox").textContent = copy("install.firefoxDesktop");
-  document.querySelector("#install-ios").textContent = copy("install.ios");
-  document.querySelector("#install-android").textContent = copy("install.android");
-  document.querySelector("#install-unavailable").textContent = copy("install.unavailable");
+  document.querySelector("#install-confirm").textContent = copy("install.confirm");
+  highlightInstallPath();
   els.drop.setAttribute("aria-label", copy("drop.label"));
 }
 
@@ -326,14 +338,13 @@ els.combine.addEventListener("change", () => { state.combine = els.combine.check
     els.dialog.showModal();
   });
 els.install.addEventListener("click", async () => {
-  if (!state.deferredInstall) {
-    els.dialog.showModal();
-    return;
-  }
-  state.deferredInstall.prompt();
-  await state.deferredInstall.userChoice;
-  state.deferredInstall = null;
-  els.install.hidden = true;
+  if (await promptInstall()) return;
+  highlightInstallPath();
+  els.dialog.showModal();
+});
+document.querySelector("#install-confirm").addEventListener("click", async () => {
+  const accepted = await promptInstall();
+  if (accepted) els.dialog.close();
 });
 
 for (const eventName of ["dragenter", "dragover"]) {
@@ -359,8 +370,12 @@ els.drop.addEventListener("drop", (event) => {
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   state.deferredInstall = event;
-  els.install.hidden = false;
-  document.querySelector("#install-ready").hidden = false;
+  highlightInstallPath();
+});
+window.addEventListener("appinstalled", () => {
+  state.deferredInstall = null;
+  els.install.hidden = true;
+  if (els.dialog.open) els.dialog.close();
 });
 
 bindWorker();
