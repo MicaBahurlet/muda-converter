@@ -294,7 +294,7 @@ const engines = [
     name: "chromium",
     launch: () => chromium.launch(),
     context: { locale: "es-ES", acceptDownloads: true },
-    install: "#install-chrome",
+    install: "#install-path",
     installText: /Chrome o Edge/,
     realistic: true,
   },
@@ -306,7 +306,7 @@ if (matrixAll) {
       name: "firefox",
       launch: () => firefox.launch({ timeout: 60000 }),
       context: { locale: "es-ES", acceptDownloads: true },
-      install: "#install-firefox",
+      install: "#install-path",
       installText: /Firefox/,
       realistic: true,
     },
@@ -314,7 +314,7 @@ if (matrixAll) {
       name: "webkit",
       launch: () => webkit.launch(),
       context: { locale: "es-ES", acceptDownloads: true },
-      install: "#install-safari",
+      install: "#install-path",
       installText: /Safari de macOS|Añadir al Dock/,
       realistic: true,
     },
@@ -322,7 +322,7 @@ if (matrixAll) {
       name: "iphone",
       launch: () => webkit.launch(),
       context: { ...devices["iPhone 13"], locale: "es-ES", acceptDownloads: true },
-      install: "#install-ios",
+      install: "#install-path",
       installText: /iPhone o iPad/,
       realistic: false,
     },
@@ -330,8 +330,8 @@ if (matrixAll) {
       name: "android",
       launch: () => chromium.launch(),
       context: { ...devices["Pixel 7"], locale: "es-ES", acceptDownloads: true },
-      install: "#install-android",
-      installText: /Android/,
+      install: "#install-path",
+      installText: /celular|Instalar aplicación/,
       realistic: false,
     },
   );
@@ -576,9 +576,8 @@ precondition(CGImageDestinationFinalize(dest))
     assert(download.suggestedFilename() === "descarga-muda.pdf", `${engine.name} download name ${download.suggestedFilename()}`);
 
     await page.locator("#help").click();
-    const current = await page.locator(engine.install).getAttribute("aria-current");
-    assert(current !== null, `${engine.name} install path ${engine.install} not highlighted`);
     await page.locator(engine.install).getByText(engine.installText).waitFor();
+    if (engine.name === "chromium") await page.locator("#install-visual").waitFor();
     const dialogOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert(dialogOverflow <= 1, `${engine.name} dialog overflow ${dialogOverflow}`);
     await page.locator("#install-close").click();

@@ -28,3 +28,4 @@ La LGPL permite distribuir el binario WASM junto a la aplicación siempre que se
 - https://github.com/hpp2334/elheif
 
 No hay componentes GPL en el artefacto web.
+Tipografía de la interfaz: Montserrat, SIL Open Font License 1.1 (`fonts/ui/OFL-Montserrat.txt`).
